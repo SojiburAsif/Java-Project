@@ -61,6 +61,7 @@ public class Calculator extends JFrame {
                 }
             });
         }
+
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "equals");
         am.put("equals", new AbstractAction() {
             @Override
@@ -68,6 +69,7 @@ public class Calculator extends JFrame {
                 evaluate();
             }
         });
+
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0), "back");
         am.put("back", new AbstractAction() {
             @Override
@@ -75,6 +77,7 @@ public class Calculator extends JFrame {
                 backspace();
             }
         });
+
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "clear");
         am.put("clear", new AbstractAction() {
             @Override
@@ -106,13 +109,9 @@ public class Calculator extends JFrame {
 
     private void append(String s) {
         if (startNewNumber) {
-            if (s.equals(".")) {
-                display.setText("0.");
-                startNewNumber = false;
-            } else {
-                display.setText(s);
-                startNewNumber = false;
-            }
+            if (s.equals(".")) display.setText("0.");
+            else display.setText(s);
+            startNewNumber = false;
         } else {
             if (s.equals(".") && currentNumberHasDot()) return;
             display.setText(display.getText() + s);
@@ -130,11 +129,8 @@ public class Calculator extends JFrame {
         String text = display.getText();
         if (text.isEmpty()) return;
         char last = text.charAt(text.length()-1);
-        if ("+-*/".indexOf(last) >= 0) {
-            display.setText(text.substring(0, text.length()-1) + op);
-        } else {
-            display.setText(text + op);
-        }
+        if ("+-*/".indexOf(last) >= 0) display.setText(text.substring(0, text.length()-1) + op);
+        else display.setText(text + op);
         startNewNumber = true;
     }
 
@@ -176,11 +172,7 @@ public class Calculator extends JFrame {
         if (numStr.isEmpty()) return;
         try {
             double v = Double.parseDouble(numStr);
-            if (v < 0) {
-                display.setText("Error");
-                startNewNumber = true;
-                return;
-            }
+            if (v < 0) { display.setText("Error"); startNewNumber = true; return; }
             v = Math.sqrt(v);
             display.setText(prefix + formatDouble(v));
             startNewNumber = true;
@@ -189,9 +181,8 @@ public class Calculator extends JFrame {
 
     private void evaluate() {
         String expr = display.getText();
-        while (!expr.isEmpty() && "+-*/".indexOf(expr.charAt(expr.length()-1)) >= 0) {
+        while (!expr.isEmpty() && "+-*/".indexOf(expr.charAt(expr.length()-1)) >= 0)
             expr = expr.substring(0, expr.length()-1);
-        }
         if (expr.isEmpty()) return;
 
         try {
@@ -203,14 +194,12 @@ public class Calculator extends JFrame {
         startNewNumber = true;
     }
 
-    // Simple expression evaluator using Shunting-Yard algorithm
     private double evalExpression(String expr) {
         Stack<Double> values = new Stack<>();
         Stack<Character> ops = new Stack<>();
         int i = 0;
         while (i < expr.length()) {
             char c = expr.charAt(i);
-            if (Character.isWhitespace(c)) { i++; continue; }
             if (Character.isDigit(c) || c == '.') {
                 StringBuilder sb = new StringBuilder();
                 while (i < expr.length() && (Character.isDigit(expr.charAt(i)) || expr.charAt(i)=='.')) {
@@ -222,14 +211,20 @@ public class Calculator extends JFrame {
             }
             if ("+-*/".indexOf(c) >= 0) {
                 while (!ops.isEmpty() && precedence(ops.peek()) >= precedence(c)) {
-                    values.push(applyOp(ops.pop(), values.pop(), values.pop()));
+                    char op = ops.pop();
+                    double val2 = values.pop();
+                    double val1 = values.pop();
+                    values.push(applyOp(op, val2, val1));
                 }
                 ops.push(c);
             }
             i++;
         }
         while (!ops.isEmpty()) {
-            values.push(applyOp(ops.pop(), values.pop(), values.pop()));
+            char op = ops.pop();
+            double val2 = values.pop();
+            double val1 = values.pop();
+            values.push(applyOp(op, val2, val1));
         }
         return values.pop();
     }
@@ -252,11 +247,8 @@ public class Calculator extends JFrame {
 
     private String formatDouble(double d) {
         if (Double.isNaN(d) || Double.isInfinite(d)) return "Error";
-        if (Math.abs(d - (long)d) < 1e-12) {
-            return String.format("%d", (long)d);
-        } else {
-            return String.format("%s", d);
-        }
+        if (Math.abs(d - (long)d) < 1e-12) return String.format("%d", (long)d);
+        else return String.format("%s", d);
     }
 
     public static void main(String[] args) {
